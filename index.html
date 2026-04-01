@@ -1,0 +1,1578 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>山科支部 配車管理ツール</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/Sortable/1.15.0/Sortable.min.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Kaisei+Decol:wght@400;700&family=M+PLUS+Rounded+1c:wght@400;500;700;800&display=swap" rel="stylesheet">
+    
+    <style>
+        :root {
+            --pop-sky: #4FC3F7;
+            --pop-sky-dark: #0288D1;
+            --pop-mint: #69F0AE;
+            --pop-mint-dark: #00BFA5;
+            --pop-coral: #FF7043;
+            --pop-coral-light: #FFAB91;
+            --pop-yellow: #FFD740;
+            --pop-yellow-light: #FFF9C4;
+            --pop-lavender: #CE93D8;
+            --pop-lavender-dark: #8E24AA;
+            --pop-pink: #F48FB1;
+            --pop-pink-dark: #E91E8C;
+            --pop-bg: #F0F8FF;
+            --pop-card: #FFFFFF;
+            --pop-ink: #1A237E;
+            --pop-smoke: #546E7A;
+            --pop-border: #E3F2FD;
+            --pop-danger: #F44336;
+            --pop-sand: #E8F5E9;
+            --pop-shadow: rgba(79,195,247,0.25);
+        }
+
+        * { -webkit-tap-highlight-color: transparent; box-sizing: border-box; }
+
+        body {
+            font-family: "M PLUS Rounded 1c", "Hiragino Maru Gothic ProN", sans-serif;
+            background: var(--pop-bg);
+            background-image:
+                radial-gradient(circle at 10% 10%, rgba(79,195,247,0.18) 0%, transparent 40%),
+                radial-gradient(circle at 90% 90%, rgba(105,240,174,0.15) 0%, transparent 40%),
+                radial-gradient(circle at 80% 20%, rgba(255,215,64,0.12) 0%, transparent 30%),
+                radial-gradient(circle at 20% 80%, rgba(244,143,177,0.12) 0%, transparent 30%);
+            margin: 0;
+            padding-bottom: 80px;
+            color: var(--pop-ink);
+            font-size: 0.85rem;
+            min-height: 100vh;
+        }
+
+        .step-container { display: none; padding: 12px; }
+        .active { display: block; }
+
+        h1 {
+            font-family: "Kaisei Decol", serif;
+            font-size: 1.05rem;
+            color: var(--pop-sky-dark);
+            text-align: center;
+            padding-bottom: 8px;
+            margin-bottom: 12px;
+            position: relative;
+        }
+        h1::after {
+            content: '';
+            display: block;
+            width: 60%;
+            height: 3px;
+            background: linear-gradient(90deg, var(--pop-sky), var(--pop-mint), var(--pop-yellow));
+            margin: 4px auto 0;
+            border-radius: 2px;
+        }
+
+        .card {
+            background: var(--pop-card);
+            border-radius: 16px;
+            padding: 14px;
+            margin-bottom: 10px;
+            box-shadow: 0 4px 16px var(--pop-shadow), 0 1px 4px rgba(0,0,0,0.05);
+            border: 2px solid var(--pop-border);
+        }
+
+        label {
+            font-weight: 700;
+            font-size: 0.78rem;
+            color: var(--pop-sky-dark);
+            margin: 8px 0 4px;
+            display: block;
+        }
+
+        .input-item {
+            display: flex;
+            align-items: center;
+            width: 100%;
+            height: 44px;
+            padding: 0 12px;
+            border: 2px solid var(--pop-border);
+            border-radius: 12px;
+            font-size: 0.9rem;
+            background: #fff;
+            color: var(--pop-ink);
+            margin-bottom: 8px;
+            line-height: 1.5;
+            appearance: none;
+            -webkit-appearance: none;
+            font-family: inherit;
+            transition: border-color 0.2s, box-shadow 0.2s;
+        }
+        .input-item:focus {
+            outline: none;
+            border-color: var(--pop-sky);
+            box-shadow: 0 0 0 4px rgba(79,195,247,0.2);
+        }
+
+        input[type="date"].input-item { padding-top: 2px; }
+
+        select.input-item {
+            background-image: url("data:image/svg+xml;charset=UTF-8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='18' height='18' viewBox='0 0 24 24' fill='none' stroke='%230288D1' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E");
+            background-repeat: no-repeat;
+            background-position: right 12px center;
+            background-size: 14px;
+        }
+
+        #historyArea { padding: 8px; background: rgba(79,195,247,0.08); border: 2px solid var(--pop-sky); border-radius: 12px; }
+        #historySelect { height: 35px; flex: 2; margin-bottom: 0; }
+
+        .del-x {
+            background: var(--pop-danger);
+            color: white;
+            padding: 4px 12px;
+            border-radius: 8px;
+            font-size: 0.75rem;
+            font-weight: bold;
+            cursor: pointer;
+            border: none;
+            height: 35px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        /* グループヘッダー */
+        .group-header {
+            background: linear-gradient(135deg, var(--pop-sky) 0%, var(--pop-mint) 100%);
+            color: #fff;
+            padding: 9px 15px;
+            border-radius: 12px;
+            font-size: 0.88rem;
+            font-weight: 800;
+            margin: 10px 0 4px;
+            cursor: pointer;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            box-shadow: 0 4px 12px rgba(79,195,247,0.35);
+            transition: transform 0.1s, box-shadow 0.1s;
+            letter-spacing: 0.05em;
+        }
+        .group-header:active { transform: scale(0.98); box-shadow: 0 2px 6px rgba(79,195,247,0.2); }
+
+        .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 3px; }
+
+        .check-item {
+            background: #fff;
+            border: 2px solid var(--pop-border);
+            padding: 3px 6px;
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            font-size: 0.78rem;
+            min-height: 28px;
+            cursor: pointer;
+            transition: background 0.15s, border-color 0.15s;
+        }
+        .check-item:active { background: var(--pop-yellow-light); border-color: var(--pop-yellow); }
+        .check-item input { margin-right: 4px; transform: scale(0.85); accent-color: var(--pop-mint-dark); }
+
+        /* ナビボタン */
+        .nav-btns { display: flex; gap: 6px; margin-top: 14px; margin-bottom: 14px; }
+        button {
+            flex: 1;
+            padding: 10px;
+            border-radius: 24px;
+            border: none;
+            font-size: 0.88rem;
+            font-weight: 800;
+            cursor: pointer;
+            touch-action: manipulation;
+            font-family: inherit;
+            letter-spacing: 0.03em;
+            transition: transform 0.12s, box-shadow 0.12s, filter 0.12s;
+        }
+        button:active { transform: scale(0.96); filter: brightness(0.93); }
+
+        .next-btn {
+            background: linear-gradient(135deg, var(--pop-sky) 0%, var(--pop-sky-dark) 100%);
+            color: white;
+            box-shadow: 0 4px 12px rgba(2,136,209,0.35);
+        }
+        .prev-btn { background: #ECEFF1; color: var(--pop-smoke); box-shadow: 0 2px 6px rgba(0,0,0,0.08); }
+        .save-btn {
+            background: linear-gradient(135deg, var(--pop-mint) 0%, var(--pop-mint-dark) 100%);
+            color: #fff;
+            box-shadow: 0 4px 12px rgba(0,191,165,0.35);
+        }
+
+        /* ホームボタン */
+        .home-btn {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            width: 100%;
+            height: 78px;
+            margin-bottom: 14px;
+            font-size: 1.05rem;
+            border-radius: 20px;
+            box-shadow: 0 6px 20px rgba(79,195,247,0.25);
+            transition: transform 0.15s, box-shadow 0.15s;
+            font-family: "Kaisei Decol", serif;
+            letter-spacing: 0.08em;
+            position: relative;
+            overflow: hidden;
+            border: none;
+        }
+        .home-btn::after {
+            content: '';
+            position: absolute;
+            top: -50%; left: -60%;
+            width: 50%;
+            height: 200%;
+            background: rgba(255,255,255,0.25);
+            transform: skewX(-20deg);
+            transition: left 0.5s;
+        }
+        .home-btn:active::after { left: 130%; }
+        .home-btn:active { transform: scale(0.97); box-shadow: 0 3px 8px rgba(0,0,0,0.1); }
+
+        .home-btn-primary {
+            background: linear-gradient(135deg, #29B6F6 0%, #0288D1 100%);
+            color: #fff;
+        }
+        .home-btn-secondary {
+            background: linear-gradient(135deg, #66BB6A 0%, #00897B 100%);
+            color: #fff;
+        }
+        .home-btn-tertiary {
+            background: linear-gradient(135deg, #FFA726 0%, #F57C00 100%);
+            color: #fff;
+        }
+
+        /* 振り分け画面 */
+        .sticky-header {
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            background: rgba(240,248,255,0.97);
+            backdrop-filter: blur(8px);
+            padding: 6px 10px;
+            border-bottom: 3px solid var(--pop-sky);
+            box-shadow: 0 4px 12px rgba(79,195,247,0.15);
+        }
+
+        .unassigned {
+            background: rgba(255,255,255,0.8);
+            border: 2px dashed var(--pop-sky);
+            padding: 8px;
+            border-radius: 12px;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 4px;
+        }
+
+        .selectable-member {
+            background: linear-gradient(135deg, #E3F2FD, #E8F5E9);
+            color: var(--pop-ink);
+            padding: 4px 10px;
+            border-radius: 18px;
+            font-size: 0.78rem;
+            border: 1.5px solid var(--pop-sky);
+            line-height: 1.8;
+            display: flex;
+            align-items: center;
+            cursor: pointer;
+            transition: background 0.15s;
+            font-weight: 500;
+        }
+        .selected-for-move {
+            background: linear-gradient(135deg, var(--pop-yellow), #FFE57F) !important;
+            color: var(--pop-ink) !important;
+            font-weight: 800;
+            border: 2px solid #F9A825 !important;
+            box-shadow: 0 2px 8px rgba(255,215,64,0.4);
+        }
+
+        /* 車カードエリア */
+        .car-area { padding: 10px; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+
+        .car-card {
+            background: #fff;
+            border: 2px solid var(--pop-border) !important;
+            border-radius: 14px;
+            min-height: 60px;
+            overflow: hidden;
+            padding: 0;
+            cursor: pointer;
+            box-shadow: 0 4px 12px rgba(79,195,247,0.12);
+        }
+        .car-name {
+            font-weight: 800;
+            color: #fff;
+            font-size: 0.82rem;
+            padding: 6px 8px;
+            margin: 0;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            background: linear-gradient(135deg, var(--pop-sky) 0%, #039BE5 100%);
+        }
+
+        .car-member {
+            font-size: 0.78rem;
+            margin-bottom: 3px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: rgba(227,242,253,0.5);
+            border: 1px solid var(--pop-border);
+            padding: 2px 4px;
+            border-radius: 7px;
+        }
+
+        .drag-handle {
+            padding: 0 8px;
+            cursor: grab;
+            color: var(--pop-sky);
+            font-size: 1.1rem;
+            font-weight: bold;
+            user-select: none;
+            touch-action: none;
+            display: flex;
+            align-items: center;
+        }
+        .drag-handle:active { cursor: grabbing; color: var(--pop-sky-dark); }
+
+        .remove-x {
+            color: var(--pop-danger);
+            font-weight: bold;
+            padding: 0 6px;
+            font-size: 1.1rem;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            height: 100%;
+        }
+
+        /* 配車表（完成） */
+        #finalWrap { background: var(--pop-bg); overflow-x: auto; position: relative; }
+        #finalView {
+            display: inline-flex;
+            flex-direction: column;
+            gap: 15px;
+            align-items: flex-start;
+            padding: 30px 40px;
+            background: #ffffff;
+            box-sizing: border-box;
+            min-width: max-content;
+        }
+
+        .days-row { display: flex; flex-direction: row; gap: 15px; justify-content: flex-start; align-items: stretch; }
+
+        .day-container {
+            border: 2px solid var(--pop-border);
+            padding: 10px;
+            border-radius: 16px;
+            background: #fff;
+            min-width: 400px;
+            flex-shrink: 0;
+            display: flex;
+            flex-direction: column;
+            box-shadow: 0 4px 16px rgba(79,195,247,0.1);
+        }
+
+        .result-title {
+            text-align: center;
+            font-size: 0.88rem;
+            font-weight: 800;
+            margin-bottom: 10px;
+            background: linear-gradient(135deg, var(--pop-sky) 0%, var(--pop-mint) 100%);
+            color: #fff;
+            padding: 6px;
+            border-radius: 10px;
+            font-family: "Kaisei Decol", serif;
+            letter-spacing: 0.05em;
+        }
+
+        .result-grid { display: grid; gap: 8px; flex-grow: 1; align-content: start; }
+
+        .result-car {
+            border: 2px solid var(--pop-border) !important;
+            border-radius: 12px;
+            background: #fff !important;
+            position: relative;
+            overflow: hidden;
+            padding: 0;
+        }
+        .result-car-header {
+            font-weight: 800;
+            color: #fff !important;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 6px 8px;
+            margin: 0;
+            background: linear-gradient(135deg, var(--pop-sky) 0%, #039BE5 100%);
+        }
+        .result-member-list { background: #fff !important; }
+
+        .member-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1px dashed var(--pop-border);
+            padding: 3px 0;
+        }
+        .member-row:last-child { border-bottom: none; }
+
+        .member-name-text {
+            padding: 0 4px;
+            color: var(--pop-ink);
+            transition: background 0.2s;
+            font-size: 0.78rem;
+            line-height: 1.3;
+            display: flex;
+            align-items: center;
+        }
+
+        .hl-kakari { background: #FFF9C4; border-radius: 4px; }
+
+        .member-checks {
+            font-size: 0.68rem;
+            display: flex;
+            gap: 4px;
+            flex-shrink: 0;
+        }
+        .member-checks label {
+            display: flex;
+            align-items: center;
+            margin: 0;
+            color: var(--pop-smoke);
+            font-weight: normal;
+            cursor: pointer;
+            font-size: 0.68rem;
+        }
+        .member-checks input { margin: 0 2px 0 0; transform: scale(0.85); accent-color: var(--pop-mint-dark); }
+
+        .role-badge {
+            display: inline-block;
+            min-width: 1.2em;
+            padding: 1px 3px;
+            text-align: center;
+            border-radius: 6px;
+            margin-right: 2px;
+            font-size: 0.62rem;
+            font-weight: 800;
+            color: #fff;
+            border: none;
+        }
+        .role-L { background: linear-gradient(135deg, #FFB300, #FF8F00); }
+        .role-P { background: linear-gradient(135deg, #66BB6A, #2E7D32); }
+        .role-M { background: linear-gradient(135deg, #42A5F5, #1565C0); }
+        .role-kai { background: linear-gradient(135deg, #EC407A, #880E4F); }
+        .role-mei { background: linear-gradient(135deg, #FF7043, #BF360C); }
+        .role-mi { background: #90A4AE; }
+        .role-other { background: #B0BEC5; }
+
+        .text-icon-sara {
+            display: inline-block;
+            width: 1.2em;
+            height: 1.2em;
+            background: linear-gradient(135deg, var(--pop-sky), var(--pop-mint));
+            vertical-align: middle;
+            border-radius: 50%;
+            box-sizing: border-box;
+        }
+
+        .memo-textarea {
+            width: 100%;
+            max-width: 350px;
+            height: 100px;
+            border: 2px solid var(--pop-sky);
+            border-radius: 10px;
+            padding: 8px;
+            font-family: inherit;
+            font-size: 0.78rem;
+            box-sizing: border-box;
+            resize: vertical;
+            overflow-y: auto;
+            background: #fff;
+            color: var(--pop-ink);
+            display: block;
+        }
+        .memo-textarea::placeholder { color: #B0BEC5; }
+        .memo-text-display {
+            display: none;
+            width: 100%;
+            max-width: 350px;
+            min-height: 100px;
+            padding: 8px;
+            font-size: 0.78rem;
+            color: var(--pop-ink);
+            white-space: pre-wrap;
+            word-wrap: break-word;
+            background: #fff;
+            border: 2px solid var(--pop-sky);
+            border-radius: 10px;
+            box-sizing: border-box;
+        }
+
+        .result-memo {
+            border-top: 2px dashed var(--pop-sky);
+            padding-top: 5px;
+            font-size: 0.78rem;
+            color: var(--pop-danger);
+            font-weight: 800;
+        }
+
+        .result-total {
+            margin-top: auto;
+            text-align: right;
+            font-weight: 800;
+            font-size: 0.82rem;
+            color: var(--pop-sky-dark);
+            border-top: 2px solid var(--pop-border);
+            padding-top: 8px;
+        }
+
+        .grand-total {
+            width: 100%;
+            text-align: center;
+            font-weight: 800;
+            color: #fff;
+            background: linear-gradient(135deg, var(--pop-sky) 0%, var(--pop-mint-dark) 100%);
+            padding: 10px 14px;
+            border-radius: 12px;
+            box-sizing: border-box;
+            margin-top: 5px;
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            align-items: center;
+            gap: 8px;
+            font-size: 0.73rem;
+            line-height: 1.4;
+            box-shadow: 0 4px 14px rgba(79,195,247,0.35);
+        }
+
+        /* モーダル */
+        .modal-overlay {
+            display: none;
+            position: fixed;
+            top: 0; left: 0;
+            width: 100%; height: 100%;
+            background: rgba(26,35,126,0.75);
+            backdrop-filter: blur(4px);
+            z-index: 2000;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+        }
+        .modal-card {
+            background: #fff;
+            padding: 20px;
+            border-radius: 20px;
+            width: 85%;
+            max-width: 320px;
+            text-align: center;
+            border: 3px solid var(--pop-sky);
+            box-shadow: 0 12px 40px rgba(79,195,247,0.3);
+        }
+
+        .history-selector-box {
+            background: rgba(79,195,247,0.08);
+            padding: 8px;
+            border-radius: 12px;
+            margin-bottom: 10px;
+            border: 2px solid var(--pop-sky);
+        }
+
+        .history-list-mini {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 4px;
+            max-height: 180px;
+            overflow-y: auto;
+            margin-top: 8px;
+        }
+
+        .master-list-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 4px 8px;
+            border-bottom: 1px solid var(--pop-border);
+            font-size: 0.82rem;
+        }
+        .master-list-item:last-child { border-bottom: none; }
+
+        .driver-group-badge {
+            font-size: 0.68rem;
+            color: var(--pop-smoke);
+            font-weight: normal;
+            margin-left: 4px;
+            background: rgba(79,195,247,0.15);
+            border: 1px solid rgba(79,195,247,0.3);
+            padding: 1px 4px;
+            border-radius: 6px;
+        }
+
+        /* グループカラー（選択・設定画面） */
+        .check-item.car-group-ri,
+        .master-list-item.car-group-ri { background-color: #FFF3F3 !important; border-color: #FFCDD2 !important; }
+        .check-item.car-group-ichimura,
+        .master-list-item.car-group-ichimura { background-color: #E3F2FD !important; border-color: #90CAF9 !important; }
+        .check-item.car-group-matsuda,
+        .master-list-item.car-group-matsuda { background-color: #FFFDE7 !important; border-color: #FFF176 !important; }
+        .check-item.car-group-hirayama,
+        .master-list-item.car-group-hirayama { background-color: #E8F5E9 !important; border-color: #A5D6A7 !important; }
+        .check-item.car-group-tashibu,
+        .master-list-item.car-group-tashibu { background-color: #F3E5F5 !important; border-color: #CE93D8 !important; }
+
+        /* グループヘッダー（グループ色分け）*/
+        .group-header.car-group-ri { background: linear-gradient(135deg, #EF9A9A 0%, #E57373 100%) !important; }
+        .group-header.car-group-ichimura { background: linear-gradient(135deg, #64B5F6 0%, #1E88E5 100%) !important; }
+        .group-header.car-group-matsuda { background: linear-gradient(135deg, #FFD54F 0%, #FFB300 100%) !important; color: var(--pop-ink) !important; }
+        .group-header.car-group-hirayama { background: linear-gradient(135deg, #81C784 0%, #43A047 100%) !important; }
+        .group-header.car-group-tashibu { background: linear-gradient(135deg, #CE93D8 0%, #8E24AA 100%) !important; }
+
+        /* 振り分け画面の車カードタイトル帯 */
+        .car-card.car-group-ri .car-name { background: linear-gradient(135deg, #EF9A9A, #E57373) !important; }
+        .car-card.car-group-ichimura .car-name { background: linear-gradient(135deg, #64B5F6, #1E88E5) !important; }
+        .car-card.car-group-matsuda .car-name { background: linear-gradient(135deg, #FFD54F, #FFB300) !important; color: var(--pop-ink) !important; }
+        .car-card.car-group-hirayama .car-name { background: linear-gradient(135deg, #81C784, #43A047) !important; }
+        .car-card.car-group-tashibu .car-name { background: linear-gradient(135deg, #CE93D8, #8E24AA) !important; }
+
+        /* 完成配車表のタイトル帯 */
+        .result-car.car-group-ri .result-car-header { background: linear-gradient(135deg, #EF9A9A, #E57373) !important; color: #fff !important; }
+        .result-car.car-group-ichimura .result-car-header { background: linear-gradient(135deg, #64B5F6, #1E88E5) !important; color: #fff !important; }
+        .result-car.car-group-matsuda .result-car-header { background: linear-gradient(135deg, #FFD54F, #FFB300) !important; color: var(--pop-ink) !important; }
+        .result-car.car-group-hirayama .result-car-header { background: linear-gradient(135deg, #81C784, #43A047) !important; color: #fff !important; }
+        .result-car.car-group-tashibu .result-car-header { background: linear-gradient(135deg, #CE93D8, #8E24AA) !important; color: #fff !important; }
+
+        .export-mode .driver-group-text { display: none !important; }
+
+        /* ホーム装飾 */
+        .home-header-decoration {
+            text-align: center;
+            padding: 30px 10px 20px;
+            position: relative;
+        }
+        .home-title-main {
+            font-family: "Kaisei Decol", serif;
+            font-size: 1.8rem;
+            font-weight: 700;
+            color: var(--pop-sky-dark);
+            letter-spacing: 0.12em;
+            margin: 0;
+        }
+        .home-title-sub {
+            font-family: "Kaisei Decol", serif;
+            font-size: 1.1rem;
+            color: var(--pop-mint-dark);
+            letter-spacing: 0.18em;
+            margin: 2px 0 0;
+            font-weight: 700;
+        }
+        .home-divider {
+            width: 70%;
+            height: 3px;
+            background: linear-gradient(90deg, var(--pop-sky), var(--pop-mint), var(--pop-yellow), var(--pop-pink));
+            margin: 12px auto;
+            border-radius: 2px;
+        }
+        .home-mon {
+            font-size: 2.8rem;
+            margin-bottom: 6px;
+            animation: bounce 2s ease-in-out infinite;
+        }
+        @keyframes bounce {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-6px); }
+        }
+
+        /* バッジ飾り */
+        .bubble-deco {
+            position: absolute;
+            border-radius: 50%;
+            opacity: 0.15;
+            pointer-events: none;
+        }
+    </style>
+</head>
+<body>
+
+<div id="imageModal" class="modal-overlay">
+    <p style="color:#fff; margin-bottom:10px; font-size:0.9rem; font-weight:800; font-family:'Kaisei Decol',serif;">📸 画像を長押しして保存！</p>
+    <img id="previewImg" src="" style="max-width: 95%; max-height: 75%; border: 3px solid var(--pop-sky); border-radius: 12px; box-shadow: 0 8px 24px rgba(79,195,247,0.4);">
+    <button class="prev-btn" onclick="closeModal('imageModal')" style="margin-top:15px; width: 100px; flex: none; padding: 8px;">とじる</button>
+</div>
+
+<div id="loadingModal" class="modal-overlay" style="z-index: 3000;">
+    <div class="modal-card" style="padding: 20px; width: auto; max-width: 80%;">
+        <p style="margin: 0; font-weight: 800; font-size: 0.9rem; color: var(--pop-sky-dark);">⏳ 画像を作成しています...<br><span style="font-size:0.75rem; font-weight:500; color:var(--pop-smoke);">少々お待ちください</span></p>
+    </div>
+</div>
+
+<div id="deleteConfirmModal" class="modal-overlay">
+    <div class="modal-card">
+        <h2 style="font-size:1rem; color:var(--pop-danger); margin-top:0; font-family:'Kaisei Decol',serif;">⚠️ 削除の確認</h2>
+        <p id="deleteMsg" style="margin: 10px 0; font-size: 0.9rem; color: var(--pop-ink);">消してもいいですか？</p>
+        <div style="display:flex; gap:10px;">
+            <button class="prev-btn" onclick="closeModal('deleteConfirmModal')" style="padding:8px;">やめる</button>
+            <button id="realDeleteBtn" style="background: linear-gradient(135deg, var(--pop-danger), #C62828); color:white; border-radius:20px; padding:8px; font-weight:800;">削除する</button>
+        </div>
+    </div>
+</div>
+
+<div id="masterDeleteModal" class="modal-overlay">
+    <div class="modal-card">
+        <h2 style="font-size:1rem; color:var(--pop-danger); margin-top:0; font-family:'Kaisei Decol',serif;">名簿からの削除</h2>
+        <p id="masterDeleteMsg" style="margin: 10px 0; font-size: 0.9rem; color: var(--pop-ink);"></p>
+        <div style="display:flex; gap:10px;">
+            <button class="prev-btn" onclick="closeModal('masterDeleteModal')" style="padding:8px;">キャンセル</button>
+            <button id="realMasterDeleteBtn" style="background: linear-gradient(135deg, var(--pop-danger), #C62828); color:white; border-radius:20px; padding:8px; font-weight:800;">削除</button>
+        </div>
+    </div>
+</div>
+
+<div id="step0" class="step-container active">
+    <div class="home-header-decoration">
+        <div class="home-mon">🚗</div>
+        <h2 class="home-title-sub">山科支部</h2>
+        <h1 class="home-title-main" style="font-size:1.8rem;">配車管理アプリ</h1>
+        <div class="home-divider"></div>
+    </div>
+
+    <div style="padding: 0 12px;">
+        <button class="home-btn home-btn-primary" onclick="goStep(1)">📝 新しく配車表を作成・修正</button>
+        <button class="home-btn home-btn-secondary" onclick="goStep(5)">📊 保存済みの配車表を見る</button>
+        <button class="home-btn home-btn-tertiary" onclick="goStep(6); renderMasterSettings();">⚙️ 名簿・車を管理する</button>
+    </div>
+</div>
+
+<div id="step1" class="step-container">
+    <h1>🗓 新しく作る（設定）</h1>
+    <div id="historyArea" class="card" style="display:none;">
+        <label>過去のデータを呼び出して続きを作る</label>
+        <div style="display:flex; gap:5px; align-items:center;">
+            <select id="historySelect" class="input-item"></select>
+            <button onclick="loadData()" class="next-btn" style="padding:4px; height:35px; flex:1; font-size:0.75rem; border-radius:10px;">よみこむ</button>
+            <button onclick="openDeleteModal('historySelect')" class="del-x">消す</button>
+        </div>
+    </div>
+    <div class="card">
+        <label>日付</label>
+        <input type="date" id="eventDate" class="input-item">
+        <label>祭典名</label>
+        <select id="eventName" class="input-item">
+            <option value="" selected></option>
+            <option value="MC">MC</option>
+            <option value="新年祭">新年祭</option>
+            <option value="立春祭">立春祭</option>
+            <option value="降誕祭">降誕祭</option>
+            <option value="地上天国祭・Ufes">地上天国祭・Ufes</option>
+            <option value="平和祈願祭">平和祈願祭</option>
+            <option value="感謝祭">感謝祭</option>
+            <option value="御生誕祭X'mas">御生誕祭X'mas</option>
+            <option value="祈願祭">祈願祭</option>
+            <option value="建設祈願祭">建設祈願祭</option>
+            <option value="その他">その他</option>
+            <option value="地上天国祭">地上天国祭</option>
+        </select>
+    </div>
+    <div class="nav-btns">
+        <button class="save-btn" onclick="saveCurrentState(true)">💾 保存</button>
+        <button class="next-btn" onclick="goStep(2)">参拝者選択へ →</button>
+    </div>
+    <button class="prev-btn" style="width:100%; margin-top:10px; padding:12px;" onclick="goStep(0)">🏠 ホームへ戻る</button>
+</div>
+
+<div id="step2" class="step-container">
+    <h1>👥 参拝者選択</h1>
+    <div class="nav-btns">
+        <button class="prev-btn" onclick="goStep(1)">← もどる</button>
+        <button class="save-btn" onclick="saveCurrentState(true)">💾 保存</button>
+        <button class="next-btn" onclick="goStep(3)">配車選択へ →</button>
+    </div>
+    <div id="attendeeGrid"></div>
+    <div class="nav-btns">
+        <button class="prev-btn" onclick="goStep(1)">← もどる</button>
+        <button class="save-btn" onclick="saveCurrentState(true)">💾 保存</button>
+        <button class="next-btn" onclick="goStep(3)">配車選択へ →</button>
+    </div>
+</div>
+
+<div id="step3" class="step-container">
+    <h1>🚗 配車選択</h1>
+    <div class="nav-btns">
+        <button class="prev-btn" onclick="goStep(2)">← もどる</button>
+        <button class="save-btn" onclick="saveCurrentState(true)">💾 保存</button>
+        <button class="next-btn" onclick="prepareAssignment()">振り分け設定へ →</button>
+    </div>
+    <div class="grid" id="driverGrid"></div>
+    <div class="nav-btns">
+        <button class="prev-btn" onclick="goStep(2)">← もどる</button>
+        <button class="save-btn" onclick="saveCurrentState(true)">💾 保存</button>
+        <button class="next-btn" onclick="prepareAssignment()">振り分け設定へ →</button>
+    </div>
+</div>
+
+<div id="step4" class="step-container" style="padding:0;">
+    <div class="sticky-header">
+        <div style="display: flex; align-items: center; justify-content: space-between; padding-bottom: 6px; margin-bottom: 6px; border-bottom: 2px solid var(--pop-border);">
+            <button onclick="autoAssign()" style="background: linear-gradient(135deg, var(--pop-yellow), #FFB300); color: var(--pop-ink); margin: 0; padding: 5px 10px; width: auto; font-size: 0.78rem; border-radius: 14px; border: none; font-weight: 800; cursor: pointer; box-shadow: 0 3px 8px rgba(255,215,64,0.4);">🤖 自動</button>
+            <h1 style="border: none; padding: 0; margin: 0; font-size: 0.95rem;">✨ 振り分け</h1>
+            <button onclick="finishAndSave()" style="background: linear-gradient(135deg, var(--pop-mint), var(--pop-mint-dark)); color: white; margin: 0; padding: 5px 8px; width: auto; font-size: 0.68rem; border-radius: 14px; border: none; font-weight: 800; cursor: pointer; box-shadow: 0 3px 8px rgba(0,191,165,0.35);">💾 保存して配車表へ</button>
+        </div>
+
+        <div style="background: rgba(79,195,247,0.1); border: 2px solid var(--pop-sky); border-radius: 10px; padding: 6px; margin-bottom: 8px; font-size: 0.73rem; color: var(--pop-sky-dark); text-align: left;">
+            <div style="margin-bottom: 4px;"><b>【カンタン確実な移動方法】</b></div>
+            <div>① 車に入れる：<b>「名前」をタップ(黄色) → 「車」をタップ</b></div>
+            <div style="margin-top: 4px;">② 車の中で入れ替える：<b>「≡」を掴んで上下に動かす！</b></div>
+            <div style="margin-top: 4px;">③ 別の車に移す：<b>一度「×」を押して上に戻してから、別の車へ！</b></div>
+        </div>
+
+        <div style="display: flex; gap: 5px; margin-bottom: 10px;">
+            <input type="text" id="newMemberName" class="input-item" style="height: 35px; margin-bottom: 0;" placeholder="未登録の参拝者を追加">
+            <button onclick="addNewMember()" style="background: linear-gradient(135deg, var(--pop-smoke), #37474F); color: white; margin: 0; padding: 0 14px; border-radius: 10px; font-size: 0.82rem; border: none; white-space: nowrap; height: 35px; font-weight: 800;">追加</button>
+        </div>
+        <div id="unassignedArea" class="unassigned"></div>
+    </div>
+    <div id="carsArea" class="car-area"></div>
+    <div style="padding: 0 14px 20px;">
+        <div style="display: flex; gap: 6px; margin-bottom: 8px;">
+            <button class="prev-btn" onclick="goStep(3)">← もどる</button>
+            <button class="prev-btn" onclick="saveCurrentState(false); goStep(0)">🏠 保存してホームへ</button>
+        </div>
+        <button class="next-btn" onclick="finishAndSave()" style="background: linear-gradient(135deg, var(--pop-mint), var(--pop-mint-dark)); width:100%; box-shadow: 0 4px 14px rgba(0,191,165,0.35);">💾 保存して配車表画面へ</button>
+    </div>
+</div>
+
+<div id="step5" class="step-container">
+    <h1>📊 配車表データ選択</h1>
+    <div class="history-selector-box">
+        <label>📅 表示するデータを選んでください</label>
+        <div id="multiDayChecks" class="history-list-mini"></div>
+    </div>
+    <div id="finalWrap">
+        <div id="finalView"></div>
+    </div>
+    <div style="padding:14px;">
+        <button class="next-btn" onclick="generateImagePreview()" style="background: linear-gradient(135deg, #7C4DFF, #651FFF); width:100%; margin-bottom: 14px; box-shadow: 0 4px 14px rgba(124,77,255,0.35);">📸 画像を作成</button>
+        <button class="prev-btn" onclick="goStep(0)" style="width:100%; padding: 12px;">🏠 ホームへ戻る</button>
+    </div>
+</div>
+
+<div id="step6" class="step-container">
+    <h1>⚙️ 名簿管理</h1>
+    <div class="card">
+        <h2 style="font-size:0.88rem; border-bottom:2px solid var(--pop-border); margin:0 0 10px; padding-bottom:4px; color:var(--pop-sky-dark); font-family:'Kaisei Decol',serif;">👥 参拝者名簿の編集</h2>
+        <div style="display:flex; gap:5px; margin-bottom:8px;">
+            <select id="settingMemGroup" class="input-item" style="flex:1; height:35px; margin:0; font-size:0.78rem;"></select>
+            <select id="settingMemRole" class="input-item" style="flex:1; height:35px; margin:0; font-size:0.78rem;">
+                <option value="会">会</option><option value="M">M</option><option value="P">P</option>
+                <option value="L">L</option><option value="名">名</option>
+            </select>
+        </div>
+        <div style="display:flex; gap:5px; margin-bottom:14px;">
+            <input type="text" id="settingMemName" class="input-item" placeholder="新しい人の名前" style="flex:2; height:35px; margin:0; font-size:0.82rem;">
+            <button onclick="addMasterMember()" style="background: linear-gradient(135deg, var(--pop-pink), var(--pop-pink-dark)); color:white; border-radius:10px; border:none; padding:0 14px; font-weight:800; height:35px; white-space:nowrap; box-shadow: 0 3px 8px rgba(244,143,177,0.4);">追加</button>
+        </div>
+        <p style="font-size:0.72rem; color:var(--pop-danger); font-weight:800; margin: 4px 0 8px;">※ 追加や並び替えはすべて自動保存されます！</p>
+        <label>グループごとの名簿（「≡」をドラッグして並び替え）</label>
+        <select id="viewMemGroup" class="input-item" onchange="playSound('click'); renderMasterList()" style="height:35px; font-size:0.82rem;"></select>
+        <div id="masterMemberList" style="max-height:200px; overflow-y:auto; background:#fff; border:2px solid var(--pop-border); border-radius:10px;"></div>
+    </div>
+
+    <div class="card">
+        <h2 style="font-size:0.88rem; border-bottom:2px solid var(--pop-border); margin:0 0 10px; padding-bottom:4px; color:var(--pop-sky-dark); font-family:'Kaisei Decol',serif;">🚗 車（ドライバー）の編集</h2>
+        <div style="display:flex; gap:5px; margin-bottom:8px;">
+            <select id="settingCarGroup" class="input-item" style="flex:1; height:35px; margin:0; font-size:0.78rem;"></select>
+            <input type="text" id="settingCarName" class="input-item" placeholder="新しいドライバー" style="flex:2; height:35px; margin:0; font-size:0.82rem;">
+        </div>
+        <button onclick="addMasterDriver()" style="background: linear-gradient(135deg, var(--pop-sky), var(--pop-sky-dark)); color:white; border-radius:10px; border:none; width:100%; font-weight:800; height:35px; margin-bottom:14px; box-shadow: 0 3px 8px rgba(2,136,209,0.35);">追加</button>
+        <label>ドライバー一覧（「≡」をドラッグして並び替え / ▼でグループ変更）</label>
+        <div id="masterDriverList" style="max-height:180px; overflow-y:auto; background:#fff; border:2px solid var(--pop-border); border-radius:10px;"></div>
+    </div>
+
+    <div class="card" style="margin-top: 14px;">
+        <h2 style="font-size:0.88rem; border-bottom:2px solid var(--pop-border); margin:0 0 10px; padding-bottom:4px; color:var(--pop-sky-dark); font-family:'Kaisei Decol',serif;">💾 データのバックアップ・復元</h2>
+        <p style="font-size:0.73rem; color:var(--pop-smoke); margin-bottom:10px;">iPhoneの「ファイル」アプリに現在のデータを保存したり、過去のデータを読み込んだりできます。</p>
+        <div style="display:flex; gap:10px;">
+            <button onclick="exportData()" style="background: linear-gradient(135deg, #26C6DA, #00838F); color:white; border-radius:10px; border:none; padding:10px; flex:1; font-weight:800; font-size:0.82rem; box-shadow: 0 3px 8px rgba(38,198,218,0.35);">⬆️ ファイルに保存</button>
+            <button onclick="playSound('click'); document.getElementById('importFile').click()" style="background: linear-gradient(135deg, var(--pop-yellow), #FFB300); color:var(--pop-ink); border-radius:10px; border:none; padding:10px; flex:1; font-weight:800; font-size:0.82rem; box-shadow: 0 3px 8px rgba(255,215,64,0.35);">⬇️ 復元する</button>
+            <input type="file" id="importFile" accept=".json" style="display:none;" onchange="importData(event)">
+        </div>
+    </div>
+
+    <button class="prev-btn" style="width:100%; margin-top:10px; padding:12px;" onclick="goStep(0)">🏠 ホームへ戻る</button>
+</div>
+
+<script>
+// --- プログラム（JavaScript） ---
+
+let audioCtx = null;
+let audioUnlocked = false;
+
+function getAudioCtx() {
+    if (!audioCtx) { audioCtx = new (window.AudioContext || window.webkitAudioContext)(); }
+    return audioCtx;
+}
+
+function unlockAudio() {
+    if (audioUnlocked) return;
+    try {
+        const ctx = getAudioCtx();
+        if (ctx.state === 'suspended') ctx.resume();
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        gain.gain.value = 0;
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(0);
+        osc.stop(0.01);
+        audioUnlocked = true;
+    } catch(e) {}
+}
+
+document.addEventListener('touchstart', () => {
+    unlockAudio();
+    if (audioCtx) {
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+        try {
+            const osc = audioCtx.createOscillator(); const gain = audioCtx.createGain();
+            gain.gain.value = 0; osc.connect(gain); gain.connect(audioCtx.destination);
+            osc.start(); osc.stop(audioCtx.currentTime + 0.01);
+        } catch(e) {}
+    }
+}, { passive: true });
+
+document.addEventListener('click', unlockAudio, { once: true, passive: true });
+
+function playSound(type) {
+    try {
+        const ctx = getAudioCtx();
+        if (ctx.state === 'suspended') ctx.resume();
+        const t = ctx.currentTime;
+
+        function playTone(freq, waveType, startTime, duration, vol=0.1) {
+            const osc = ctx.createOscillator(); const gain = ctx.createGain();
+            osc.type = waveType; osc.frequency.setValueAtTime(freq, startTime);
+            gain.gain.setValueAtTime(vol, startTime); gain.gain.exponentialRampToValueAtTime(0.01, startTime + duration);
+            osc.connect(gain); gain.connect(ctx.destination); osc.start(startTime); osc.stop(startTime + duration);
+        }
+
+        if (type === 'click') { playTone(1200, 'square', t, 0.04, 0.05); }
+        else if (type === 'save') {
+            playTone(523.25, 'square', t, 0.15, 0.08); playTone(698.46, 'square', t + 0.15, 0.15, 0.08);
+            playTone(783.99, 'square', t + 0.30, 0.15, 0.08); playTone(1046.50, 'square', t + 0.45, 0.4, 0.08);
+        }
+        else if (type === 'delete') { playTone(150, 'square', t, 0.1, 0.08); playTone(150, 'square', t + 0.15, 0.15, 0.08); }
+        else if (type === 'trash') { playTone(300, 'square', t, 0.1, 0.05); playTone(200, 'square', t + 0.1, 0.1, 0.05); playTone(100, 'square', t + 0.2, 0.15, 0.05); }
+        else if (type === 'drop') { playTone(800, 'square', t, 0.02, 0.05); playTone(600, 'square', t + 0.02, 0.04, 0.05); }
+        else if (type === 'magic') {
+            let startTime = t;
+            [440, 554.37, 659.25, 880, 1108.73, 1318.51, 1760].forEach((freq) => {
+                playTone(freq, 'square', startTime, 0.08, 0.06); startTime += 0.05;
+            });
+            playTone(1760, 'sine', startTime, 0.4, 0.05);
+        }
+    } catch(e) {}
+}
+
+function getSafeStorage(key, defaultVal) {
+    try { let val = localStorage.getItem(key); return val ? JSON.parse(val) : defaultVal; } catch(e) { return defaultVal; }
+}
+
+const cakeIconSvg = `<svg viewBox="0 0 64 64" width="1.4em" height="1.4em" style="vertical-align: middle; margin-left: 2px;"><ellipse cx="32" cy="56" rx="26" ry="6" fill="#f5f5f5" stroke="#111" stroke-width="2.5"/><path d="M 16 54 L 16 34 Q 32 38 48 34 L 48 54 Z" fill="#ffb7c5" stroke="#111" stroke-width="2.5" stroke-linejoin="round"/><path d="M 16 34 Q 32 30 48 34" fill="none" stroke="#111" stroke-width="2.5"/><path d="M 14 34 C 14 24 22 24 22 34 C 22 26 30 26 30 34 C 30 26 38 26 38 34 C 38 26 46 26 46 34 C 46 24 50 24 50 34 C 50 42 14 42 14 34 Z" fill="#fff" stroke="#111" stroke-width="2.5" stroke-linejoin="round"/><path d="M 32 26 C 26 26 28 14 32 12 C 36 14 38 26 32 26 Z" fill="#ff5252" stroke="#111" stroke-width="2.5" stroke-linejoin="round"/><rect x="20" y="12" width="4" height="14" fill="#81d4fa" stroke="#111" stroke-width="2"/><path d="M 22 2 Q 25 6 22 12 Q 19 6 22 2" fill="#ffeb3b" stroke="#111" stroke-width="1.5"/><rect x="40" y="12" width="4" height="14" fill="#81d4fa" stroke="#111" stroke-width="2"/><path d="M 42 2 Q 45 6 42 12 Q 39 6 42 2" fill="#ffeb3b" stroke="#111" stroke-width="1.5"/></svg>`;
+
+const defaultMasterGroups = {
+    "李G": ["L|李 恵子", "名|密山明夫", "P|服部和子", "P|中江春美", "P|李 仙伊", "P|安達万値子", "P|若林久美子", "P|櫻田美穂子", "P|槙野智章", "会|竹村節代", "会|西田カオル"],
+    "市村G": ["L|市村潤子", "P|武内智恵", "P|西田和子", "P|市村俊二", "P|薄木洋子", "P|大西淳子", "P|勝村エミ", "P|平田英美", "P|バールススミタ", "P|バールスニタ", "P|タマンリシュ", "M|川島恵子", "M|山本紘栄", "M|川崎博行", "会|武内公平", "会|本田英清", "会|山田百合子", "会|武内順平", "会|島田政子", "会|大友喜志子", "会|森野きこ", "会|今井れい子", "会|小篠久栄", "会|稲垣由恵"],
+    "松田G": ["L|松田裕加里", "P|小川優美子", "P|勝部郁子", "P|赤坂真弓", "P|堀井かおり", "P|住友正", "M|勝部風伍", "M|宍戸裕子", "M|松下裕一", "会|赤坂慎一郎", "会|小門嵩秀", "会|永井美江", "会|住友博", "会|住友芳美", "会|関俊彦"],
+    "平山G": ["P|綾木恵", "P|林紀代美", "P|綾木妙子", "P|森井輝夫", "P|足立つぐる", "P|妻木そら", "M|綾木愛未", "M|足立香代子", "M|伊藤雅文", "M|冨田美津子", "会|野尻茂", "会|上田賢", "会|勝又英博", "会|荒木千典", "会|田ノ上張穎", "会|前川袈裟次", "会|石川仁士", "会|西山真理", "会|樽本寛"],
+    "他支部": []
+};
+
+const defaultMasterDrivers = [
+    {name: "李車", group: "李G"}, {name: "中江車", group: "李G"}, {name: "安達車", group: "李G"},
+    {name: "市村車", group: "市村G"}, {name: "武内車", group: "市村G"}, {name: "平田車", group: "市村G"}, {name: "勝村車", group: "市村G"},
+    {name: "松田車", group: "松田G"}, {name: "勝部車", group: "松田G"}, {name: "赤坂車", group: "松田G"}, {name: "堀井車", group: "松田G"}, {name: "住友車", group: "松田G"},
+    {name: "林車", group: "平山G"}, {name: "森井車", group: "平山G"}, {name: "前川車", group: "平山G"},
+    {name: "別便", group: ""}
+];
+
+const legacyDrivers = ["李", "中江", "安達", "市村", "武内", "平田", "勝村", "松田", "勝部", "赤坂", "堀井", "住友", "林", "森井", "前川"];
+
+let masterGroups = getSafeStorage('carpool_masterGroups', defaultMasterGroups);
+if (!masterGroups || typeof masterGroups !== 'object') masterGroups = defaultMasterGroups;
+if (!masterGroups["他支部"] || !Array.isArray(masterGroups["他支部"])) masterGroups["他支部"] = [];
+
+let masterDrivers = getSafeStorage('carpool_masterDrivers', defaultMasterDrivers);
+if (!masterDrivers || !Array.isArray(masterDrivers)) masterDrivers = defaultMasterDrivers;
+
+let mdChanged = false;
+masterDrivers = masterDrivers.filter(d => d != null).map(d => {
+    let obj = typeof d === 'string' ? { name: d, group: "" } : { ...d };
+    if (!obj.name) return null;
+    if (legacyDrivers.includes(obj.name)) { obj.name += "車"; mdChanged = true; }
+    if (!obj.group) {
+        let baseName = obj.name.replace("車", "");
+        for (let g in masterGroups) {
+            if (Array.isArray(masterGroups[g]) && masterGroups[g].some(m => typeof m === 'string' && m.includes(baseName))) { obj.group = g; break; }
+        }
+    }
+    return obj;
+}).filter(d => d !== null);
+
+const betsubin = masterDrivers.find(d => d.name === "別便");
+if (betsubin) betsubin.group = "";
+else masterDrivers.push({ name: "別便", group: "" });
+
+if (mdChanged) { localStorage.setItem('carpool_masterDrivers', JSON.stringify(masterDrivers)); }
+
+try {
+    let hData = getSafeStorage('carpool_history', {});
+    if (hData && typeof hData === 'object') {
+        let historyChanged = false;
+        for (let key in hData) {
+            if (hData[key] && Array.isArray(hData[key].activeCars)) {
+                hData[key].activeCars.forEach(car => {
+                    if (car && car.name && legacyDrivers.includes(car.name)) { car.name += "車"; historyChanged = true; }
+                });
+            }
+            if (hData[key] && Array.isArray(hData[key].checkedDrivers)) {
+                hData[key].checkedDrivers = hData[key].checkedDrivers.map(d => {
+                    if (d && legacyDrivers.includes(d)) { historyChanged = true; return d + "車"; }
+                    return d;
+                });
+            }
+        }
+        if (historyChanged) localStorage.setItem('carpool_history', JSON.stringify(hData));
+    }
+} catch(e) {}
+
+let masterOrder = []; let driverToGroup = {};
+const dayShortNames = ["日", "月", "火", "水", "木", "金", "土"];
+let activeCars = []; let currentUnassigned = []; let movingMember = null;
+let currentDeletingKey = ""; let pendingMasterDelete = null;
+
+function formatName(raw) {
+    if(!raw || !raw.includes('|')) return { role: '', name: raw || '' };
+    const p = raw.split('|'); return { role: p[0], name: p[1] };
+}
+
+function getRoleBadge(role) {
+    if (!role) return ''; let c = 'role-other';
+    if (role === 'L') c = 'role-L'; else if (role === 'P') c = 'role-P'; else if (role === 'M') c = 'role-M';
+    else if (role === '会') c = 'role-kai'; else if (role === '名') c = 'role-mei'; else if (role === '未') c = 'role-mi';
+    return `<span class="role-badge ${c}">${role}</span>`;
+}
+
+function getCarBadgeHtml(driverName) {
+    if (driverName === "別便") return "";
+    const g = driverToGroup[driverName];
+    if (g) return `<span class="driver-group-text" style="font-size:0.68rem; color:var(--pop-smoke); font-weight:normal; margin-left:4px; background: rgba(79,195,247,0.15); border: 1px solid rgba(79,195,247,0.3); padding: 1px 4px; border-radius: 6px;">(${g})</span>`;
+    return "";
+}
+
+function getGroupColorClass(groupName) {
+    if (groupName === "李G") return "car-group-ri";
+    if (groupName === "市村G") return "car-group-ichimura";
+    if (groupName === "松田G") return "car-group-matsuda";
+    if (groupName === "平山G") return "car-group-hirayama";
+    if (groupName === "他支部") return "car-group-tashibu";
+    return "";
+}
+
+function getCarGroupClass(driverName) {
+    if (driverName === "別便") return ""; return getGroupColorClass(driverToGroup[driverName]);
+}
+
+function formatJapaneseDate(dateStr) {
+    if(!dateStr || dateStr === "未設定") return dateStr;
+    const d = new Date(dateStr); if(isNaN(d.getTime())) return dateStr;
+    const dayStr = dayShortNames[d.getDay()]; let dayHtml = `(${dayStr})`;
+    if (dayStr === '日') dayHtml = `<span style="color: #F44336; font-weight: bold;">(${dayStr})</span>`;
+    else if (dayStr === '土') dayHtml = `<span style="color: var(--pop-sky-dark); font-weight: bold;">(${dayStr})</span>`;
+    return `${d.getFullYear()}年${d.getMonth() + 1}月${d.getDate()}日${dayHtml}`;
+}
+
+function getOrderIndex(name) { const idx = masterOrder.indexOf(name); return idx === -1 ? 9999 : idx; }
+
+function buildDynamicData() {
+    masterOrder = []; driverToGroup = {};
+    for (let g in masterGroups) if(Array.isArray(masterGroups[g])) masterGroups[g].forEach(m => masterOrder.push(m));
+    masterDrivers.forEach(dObj => { if (dObj && dObj.name !== "別便") driverToGroup[dObj.name] = dObj.group; });
+    buildDOMGrids();
+}
+
+function saveMasterData() {
+    localStorage.setItem('carpool_masterGroups', JSON.stringify(masterGroups));
+    localStorage.setItem('carpool_masterDrivers', JSON.stringify(masterDrivers));
+    buildDynamicData();
+}
+
+function buildDOMGrids() {
+    const atGrid = document.getElementById('attendeeGrid');
+    if (atGrid) {
+        atGrid.innerHTML = ''; let groupIndex = 0;
+        for (const [g, names] of Object.entries(masterGroups)) {
+            if(!Array.isArray(names)) continue;
+            const groupId = 'group_content_' + groupIndex;
+            const groupColorClass = getGroupColorClass(g);
+            atGrid.innerHTML += `<div class="group-header ${groupColorClass}" onclick="toggleGroup('${groupId}')"><span>${g} <span style="font-size:0.73rem; font-weight:500; opacity:0.9;">(${names.length}名)</span></span><span id="icon_${groupId}">▶</span></div>`;
+            let contentHtml = `<div id="${groupId}" class="grid" style="display:none; margin-bottom: 10px; padding: 0 4px;"><div style="grid-column: 1 / -1; display: flex; gap: 4px; margin-bottom: 6px;"><button type="button" onclick="event.stopPropagation(); setGroupChecks('${groupId}', 'all')" style="background: linear-gradient(135deg, var(--pop-mint), var(--pop-mint-dark)); color:white; padding:6px 2px; font-size:0.73rem; border-radius:8px; margin:0; flex:1; border:none; font-weight:800;">✅ 全選択</button><button type="button" onclick="event.stopPropagation(); setGroupChecks('${groupId}', 'non_member')" style="background: linear-gradient(135deg, var(--pop-sky), var(--pop-sky-dark)); color:white; padding:6px 2px; font-size:0.73rem; border-radius:8px; margin:0; flex:1.2; border:none; font-weight:800;">👤 会員以外全選択</button><button type="button" onclick="event.stopPropagation(); setGroupChecks('${groupId}', 'none')" style="background: linear-gradient(135deg, var(--pop-yellow), #FFB300); color:var(--pop-ink); padding:6px 2px; font-size:0.73rem; border-radius:8px; margin:0; flex:1; border:none; font-weight:800;">🔳 全て外す</button></div>`;
+            names.forEach(n => {
+                const f = formatName(n);
+                contentHtml += `<label class="check-item ${groupColorClass}"><div class="check-content"><input type="checkbox" class="m-check" value="${n}"> ${getRoleBadge(f.role)}${f.name}</div></label>`;
+            });
+            contentHtml += `</div>`; atGrid.innerHTML += contentHtml; groupIndex++;
+        }
+    }
+    const dGrid = document.getElementById('driverGrid');
+    if (dGrid) {
+        dGrid.innerHTML = '';
+        masterDrivers.forEach(dObj => {
+            if(!dObj || !dObj.name) return;
+            const n = dObj.name;
+            const groupClass = getCarGroupClass(n);
+            dGrid.innerHTML += `<label class="check-item ${groupClass}"><div class="check-content"><input type="checkbox" class="d-check" value="${n}"> ${n}${getCarBadgeHtml(n)}</div></label>`;
+        });
+    }
+}
+
+function setGroupChecks(groupId, action) {
+    playSound('click');
+    const container = document.getElementById(groupId);
+    if (container) {
+        container.querySelectorAll('.m-check').forEach(cb => {
+            if (action === 'all') cb.checked = true; else if (action === 'none') cb.checked = false; else if (action === 'non_member') cb.checked = !cb.value.startsWith('会|');
+        });
+    }
+}
+
+function toggleGroup(groupId) {
+    playSound('click');
+    const content = document.getElementById(groupId); const icon = document.getElementById('icon_' + groupId);
+    if (content.style.display === 'none') { content.style.display = 'grid'; icon.innerText = '▼'; } else { content.style.display = 'none'; icon.innerText = '▶'; }
+}
+
+function goStep(num) {
+    playSound('click');
+    document.querySelectorAll('.step-container').forEach(el => el.classList.remove('active'));
+    document.getElementById('step' + num).classList.add('active'); window.scrollTo(0, 0);
+    if(num === 5) renderMultiDayList();
+}
+
+function renderMasterSettings() {
+    const groupSelects = [document.getElementById('settingMemGroup'), document.getElementById('viewMemGroup'), document.getElementById('settingCarGroup')];
+    const groupNames = Object.keys(masterGroups);
+    groupSelects.forEach(sel => {
+        if(!sel) return; const currentVal = sel.value;
+        let optionsHtml = groupNames.map(g => `<option value="${g}">${g}</option>`).join('');
+        if (sel.id === 'settingCarGroup') optionsHtml = `<option value="">(未設定)</option>` + optionsHtml;
+        sel.innerHTML = optionsHtml;
+        if (groupNames.includes(currentVal) || (currentVal === "" && sel.id === 'settingCarGroup')) sel.value = currentVal;
+    });
+    renderMasterList();
+}
+
+function updateDriverGroup(driverName, newGroup) {
+    playSound('click');
+    const driver = masterDrivers.find(d => d && d.name === driverName);
+    if (driver) { driver.group = newGroup; saveMasterData(); renderMasterSettings(); }
+}
+
+function renderMasterList() {
+    const viewGroup = document.getElementById('viewMemGroup').value;
+    const mList = document.getElementById('masterMemberList');
+    if (mList && masterGroups[viewGroup]) {
+        const groupColorClass = getGroupColorClass(viewGroup);
+        mList.innerHTML = masterGroups[viewGroup].map(m => {
+            const f = formatName(m);
+            return `<div class="master-list-item ${groupColorClass}" data-raw="${m}">
+                <div style="display:flex; align-items:center;">
+                    <span class="drag-handle">≡</span>
+                    <span>${getRoleBadge(f.role)} <span style="letter-spacing:-0.5px; white-space:nowrap;">${f.name}</span></span>
+                </div>
+                <span class="remove-x" onclick="confirmDeleteMaster('member', '${viewGroup}', '${m}')">×</span>
+            </div>`;
+        }).join('') || '<div style="padding:10px; text-align:center; color:var(--pop-smoke); font-size:0.78rem;">登録なし</div>';
+    }
+
+    const dList = document.getElementById('masterDriverList');
+    if (dList) {
+        dList.innerHTML = masterDrivers.map(dObj => {
+            if(!dObj || !dObj.name) return '';
+            const d = dObj.name;
+            const delBtn = d === "別便" ? "" : `<span class="remove-x" onclick="confirmDeleteMaster('driver', null, '${d}')">×</span>`;
+            const groupClass = getCarGroupClass(d); const groupOptions = Object.keys(masterGroups).map(g => `<option value="${g}" ${g === dObj.group ? 'selected' : ''}>${g}</option>`).join('');
+            const selectHtml = d === "別便" ? "" : `<select onchange="updateDriverGroup('${d}', this.value)" style="margin-left:auto; margin-right: 10px; font-size:0.73rem; padding:2px 4px; border-radius:6px; border:2px solid var(--pop-border); background:#fff;"><option value="">(未設定)</option>${groupOptions}</select>`;
+            return `<div class="master-list-item ${groupClass}" data-raw="${d}">
+                <div style="display:flex; align-items:center; flex:1;">
+                    <span class="drag-handle">≡</span>
+                    <span>🚗 ${d}</span>
+                </div>
+                ${selectHtml}${delBtn}
+            </div>`;
+        }).join('');
+    }
+
+    if (window.masterMemSortable) window.masterMemSortable.destroy();
+    if (mList) {
+        window.masterMemSortable = new Sortable(mList, {
+            handle: '.drag-handle', animation: 150, delay: 100, delayOnTouchOnly: true,
+            onEnd: function (evt) {
+                playSound('drop');
+                const arr = masterGroups[viewGroup]; const item = arr.splice(evt.oldIndex, 1)[0];
+                arr.splice(evt.newIndex, 0, item); saveMasterData();
+            }
+        });
+    }
+
+    if (window.masterDrvSortable) window.masterDrvSortable.destroy();
+    if (dList) {
+        window.masterDrvSortable = new Sortable(dList, {
+            handle: '.drag-handle', animation: 150, delay: 100, delayOnTouchOnly: true,
+            onEnd: function (evt) {
+                playSound('drop');
+                const item = masterDrivers.splice(evt.oldIndex, 1)[0];
+                masterDrivers.splice(evt.newIndex, 0, item); saveMasterData();
+            }
+        });
+    }
+}
+
+function addMasterMember() {
+    const g = document.getElementById('settingMemGroup').value; const r = document.getElementById('settingMemRole').value; const input = document.getElementById('settingMemName'); const name = input.value.trim();
+    if (!name) { playSound('delete'); setTimeout(() => alert("名前を入力してください。"), 50); return; }
+    const formatted = `${r}|${name}`;
+    if (masterGroups[g].includes(formatted)) { playSound('delete'); setTimeout(() => alert("すでに同じ名前が登録されています。"), 50); return; }
+    masterGroups[g].push(formatted);
+    saveMasterData(); playSound('save'); input.value = ''; document.getElementById('viewMemGroup').value = g; renderMasterSettings();
+}
+
+function addMasterDriver() {
+    const inputName = document.getElementById('settingCarName'); const inputGroup = document.getElementById('settingCarGroup'); const name = inputName.value.trim(); const group = inputGroup.value;
+    if (!name) { playSound('delete'); setTimeout(() => alert("名前を入力してください。"), 50); return; }
+    const existingDriver = masterDrivers.find(dObj => dObj && dObj.name === name);
+    if (existingDriver) {
+        existingDriver.group = group; playSound('save'); setTimeout(() => alert(`「${name}」のグループ情報を更新しました！`), 50);
+    } else {
+        const newDriverObj = {name: name, group: group};
+        const idx = masterDrivers.findIndex(dObj => dObj && dObj.name === "別便");
+        if (idx > -1) masterDrivers.splice(idx, 0, newDriverObj); else masterDrivers.push(newDriverObj);
+        playSound('save');
+    }
+    saveMasterData(); inputName.value = ''; renderMasterSettings();
+}
+
+function confirmDeleteMaster(type, group, name) {
+    playSound('click'); pendingMasterDelete = { type, group, name };
+    const fName = type === 'member' ? formatName(name).name : name;
+    document.getElementById('masterDeleteMsg').innerText = `「${fName}」を名簿から削除しますか？\n（過去の配車表には影響しません）`;
+    document.getElementById('masterDeleteModal').style.display = 'flex';
+}
+
+function addNewMember() {
+    const input = document.getElementById('newMemberName'); const name = input.value.trim(); if (!name) return;
+    const formattedName = `未|${name}`; const allMembers = [...activeCars.reduce((acc, c) => acc.concat(c.members), []), ...currentUnassigned];
+    if (allMembers.includes(formattedName)) { playSound('delete'); setTimeout(() => alert("すでに追加されています。"), 50); return; }
+    playSound('save'); currentUnassigned.push(formattedName); input.value = ''; renderAssignment();
+}
+
+function deleteUnregisteredMember(n) {
+    playSound('click');
+    setTimeout(() => {
+        const f = formatName(n);
+        if (!confirm(`追加した「${f.name}」を完全に消去してもよろしいですか？`)) return;
+        currentUnassigned = currentUnassigned.filter(m => m !== n);
+        if (movingMember === n) movingMember = null;
+        playSound('trash'); renderAssignment();
+    }, 50);
+}
+
+function prepareAssignment() {
+    playSound('click');
+    const selectedMembers = Array.from(document.querySelectorAll('.m-check:checked')).map(el => el.value);
+    const selectedDrivers = Array.from(document.querySelectorAll('.d-check:checked')).map(el => el.value);
+    const allCurrentMembers = [...activeCars.reduce((acc, c) => acc.concat(c.members), []), ...currentUnassigned];
+    const customMembers = allCurrentMembers.filter(m => !masterOrder.includes(m));
+    const allMembersToUse = [...selectedMembers, ...customMembers];
+
+    let newCars = [];
+    masterDrivers.forEach(dObj => {
+        if(!dObj || !dObj.name) return;
+        const dk = dObj.name;
+        if (selectedDrivers.includes(dk)) {
+            let existing = activeCars.find(c => c.name === dk);
+            if (existing) { existing.members = existing.members.filter(m => allMembersToUse.includes(m)); newCars.push(existing); }
+            else { newCars.push({ name: dk, members: [] }); }
+        }
+    });
+    activeCars = newCars; currentUnassigned = allMembersToUse.filter(m => !activeCars.some(c => c.members.includes(m)));
+    renderAssignment(); goStep(4);
+}
+
+function autoAssign() {
+    if (activeCars.length === 0) { playSound('delete'); setTimeout(() => alert("配車（車）が一つも選ばれていません！"), 50); return; }
+    const fixedAutoAssignMap = {
+        "李恵子": "李車", "密山明夫": "李車", "李仙伊": "李車", "槙野智章": "李車",
+        "中江春美": "中江車", "安達万値子": "安達車", "若林久美子": "安達車",
+        "市村潤子": "市村車", "市村俊二": "市村車", "武内智恵": "武内車", "武内公平": "武内車", "武内順平": "武内車",
+        "平田英美": "平田車", "バールススミタ": "平田車", "バールスニタ": "平田車", "タマンリシュ": "平田車",
+        "勝村エミ": "勝村車", "松田裕加里": "松田車", "関俊彦": "松田車",
+        "勝部郁子": "勝部車", "小川優美子": "勝部車", "勝部風伍": "勝部車",
+        "赤坂真弓": "赤坂車", "赤坂慎一郎": "赤坂車", "堀井かおり": "堀井車", "住友正": "住友車",
+        "林紀代美": "林車", "伊藤雅文": "林車", "田ノ上張穎": "林車", "足立香代子": "林車",
+        "森井輝夫": "森井車", "足立つぐる": "森井車", "前川袈裟次": "前川車"
+    };
+    let remaining = []; let assignedCount = 0;
+
+    currentUnassigned.forEach(m => {
+        const f = formatName(m); const cleanName = f.name.replace(/\s+/g, ''); const targetCarName = fixedAutoAssignMap[cleanName];
+        if (targetCarName) { let targetCar = activeCars.find(c => c.name === targetCarName); if (targetCar) { targetCar.members.push(m); assignedCount++; } else remaining.push(m); }
+        else remaining.push(m);
+    });
+    currentUnassigned = remaining; renderAssignment();
+
+    if (assignedCount > 0) { playSound('save'); setTimeout(() => alert(`画像で指定された定型パターンをもとに ${assignedCount}名 を自動振り分けしました！\n（それ以外の参拝者は「振り分け待ち」に残っています）`), 50);
+    } else { playSound('delete'); setTimeout(() => alert("自動振り分けの対象となる参拝者がいないか、対象の車が選ばれていません。"), 50); }
+}
+
+function renderAssignment() {
+    currentUnassigned.sort((a, b) => getOrderIndex(a) - getOrderIndex(b));
+    const ua = document.getElementById('unassignedArea'); ua.innerHTML = '';
+    currentUnassigned.forEach(n => {
+        const span = document.createElement('div'); const f = formatName(n); span.className = 'selectable-member' + (movingMember === n ? ' selected-for-move' : '');
+        if (f.role === '未') span.innerHTML = `${getRoleBadge(f.role)}${f.name} <span class="remove-x" style="margin-left:5px; font-size:1.0rem; line-height:1;" onclick="event.stopPropagation(); deleteUnregisteredMember('${n}')">×</span>`;
+        else span.innerHTML = getRoleBadge(f.role) + f.name;
+        span.onclick = () => { playSound('click'); movingMember = n; renderAssignment(); }; ua.appendChild(span);
+    });
+
+    const ca = document.getElementById('carsArea'); ca.innerHTML = '';
+    activeCars.forEach((car, idx) => {
+        const div = document.createElement('div'); const groupClass = getCarGroupClass(car.name); div.className = `car-card ${groupClass}`;
+        div.onclick = () => { if (!movingMember) return; playSound('drop'); car.members.push(movingMember); currentUnassigned = currentUnassigned.filter(m => m !== movingMember); movingMember = null; renderAssignment(); };
+        let headerHtml = `<div class="car-name"><span>${car.name}${getCarBadgeHtml(car.name)}</span><span style="background:rgba(255,255,255,0.25); border-radius:10px; padding:1px 7px;">${car.members.length}名</span></div>`;
+        let listHtml = `<div class="car-member-list" data-car-index="${idx}" style="min-height: 40px; padding: 5px;">` +
+            car.members.map(m => {
+                const f = formatName(m);
+                return `<div class="car-member" data-member="${m}">
+                    <div style="display:flex; align-items:center;">
+                        <span class="drag-handle">≡</span>
+                        ${getRoleBadge(f.role)}<span style="white-space:nowrap; letter-spacing:-0.5px;">${f.name}</span>
+                    </div>
+                    <span class="remove-x" onclick="event.stopPropagation(); removeMember('${m}', ${idx})">×</span>
+                </div>`;
+            }).join('') + `</div>`;
+        div.innerHTML = headerHtml + listHtml; ca.appendChild(div);
+    });
+
+    document.querySelectorAll('.car-member-list').forEach(el => {
+        new Sortable(el, { handle: '.drag-handle', animation: 150, delay: 100, delayOnTouchOnly: true,
+            onEnd: function (evt) { playSound('drop'); const cidx = evt.from.dataset.carIndex; const arr = activeCars[cidx].members; const movedItem = arr.splice(evt.oldIndex, 1)[0]; arr.splice(evt.newIndex, 0, movedItem); saveCurrentState(false); }
+        });
+    });
+}
+
+function removeMember(n, cidx) { playSound('trash'); activeCars[cidx].members = activeCars[cidx].members.filter(m => m !== n); currentUnassigned.push(n); renderAssignment(); }
+
+function saveCurrentState(showAlert = true) {
+    const date = document.getElementById('eventDate').value; if (!date) { if(showAlert) { playSound('delete'); setTimeout(() => alert("日付を設定してください。"), 50); } return; }
+    const event = document.getElementById('eventName').value; if (!event) { if(showAlert) { playSound('delete'); setTimeout(() => alert("祭典名を設定してください。"), 50); } return; }
+    const key = `${date}_${event}`; let history = {};
+    try { history = getSafeStorage('carpool_history', {}); } catch(e) {}
+
+    const selectedMembers = Array.from(document.querySelectorAll('.m-check:checked')).map(el => el.value);
+    const selectedDrivers = Array.from(document.querySelectorAll('.d-check:checked')).map(el => { return legacyDrivers.includes(el.value) ? el.value + "車" : el.value; });
+    const cleanActiveCars = activeCars.map(c => { if(legacyDrivers.includes(c.name)) c.name += "車"; return c; });
+    const existingData = history[key] || {};
+
+    history[key] = { date: date, event: event, memo: existingData.memo || "", activeCars: cleanActiveCars, currentUnassigned: currentUnassigned, memberRoles: existingData.memberRoles || {}, checkedMembers: selectedMembers, checkedDrivers: selectedDrivers };
+    localStorage.setItem('carpool_history', JSON.stringify(history));
+    if(showAlert) { playSound('save'); setTimeout(() => alert("入力中のデータを保存しました！"), 50); }
+    updateHistoryList();
+}
+
+function finishAndSave() {
+    if (!document.getElementById('eventName').value) { playSound('delete'); setTimeout(() => alert("祭典名が設定されていません。「設定」画面で祭典名を選んでください。"), 50); return; }
+    saveCurrentState(false); goStep(5);
+}
+
+function getSortedHistoryKeys() {
+    let h = getSafeStorage('carpool_history', {}); return Object.keys(h).sort((a, b) => { const dateA = a.split('_')[0] || "0000-00-00"; const dateB = b.split('_')[0] || "0000-00-00"; return dateA.localeCompare(dateB); });
+}
+
+function renderMultiDayList() {
+    let h = getSafeStorage('carpool_history', {}); const sortedKeys = getSortedHistoryKeys(); const container = document.getElementById('multiDayChecks');
+    const curKey = `${document.getElementById('eventDate').value || "未設定"}_${document.getElementById('eventName').value}`;
+    container.innerHTML = sortedKeys.map(k => { const formattedDate = formatJapaneseDate(h[k].date); return `<div class="check-item"><div class="check-content" onclick="playSound('click'); document.getElementById('chk_${k}').click()" style="width: 100%;"><input type="checkbox" class="day-select-check" id="chk_${k}" value="${k}" ${k === curKey ? 'checked' : ''} onchange="updateFinalView()"> <span style="margin-left:8px; font-weight:700; font-size:0.82rem;">${formattedDate} ${h[k].event}</span></div></div>`}).join('');
+    updateFinalView();
+}
+
+function saveTotalMemo(val) { localStorage.setItem('carpool_total_memo', val); }
+
+function toggleHighlight(key, rawMemberName, id, type, isChecked) {
+    playSound('click'); let h = getSafeStorage('carpool_history', {});
+    if (h[key]) { if (!h[key].memberRoles) h[key].memberRoles = {}; if (!h[key].memberRoles[rawMemberName]) h[key].memberRoles[rawMemberName] = { kakari: false, sara: false, tan: false }; h[key].memberRoles[rawMemberName][type] = isChecked; localStorage.setItem('carpool_history', JSON.stringify(h)); }
+    const nameSpan = document.getElementById('name_' + id); const cakeSpan = document.getElementById('cake_' + id); const saraSpan = document.getElementById('sara_' + id);
+    let currentKakari = false; let currentSara = false; let currentTan = false;
+    if (h[key] && h[key].memberRoles && h[key].memberRoles[rawMemberName]) { currentKakari = h[key].memberRoles[rawMemberName].kakari || false; currentSara = h[key].memberRoles[rawMemberName].sara || false; currentTan = h[key].memberRoles[rawMemberName].tan || false; }
+    if (nameSpan) { if (currentKakari) { nameSpan.classList.add('hl-kakari'); } else { nameSpan.classList.remove('hl-kakari'); } }
+    if (cakeSpan) cakeSpan.innerHTML = currentTan ? cakeIconSvg : ""; if (saraSpan) saraSpan.innerHTML = currentSara ? '<span class="text-icon-sara"></span>' : "";
+}
+
+function updateFinalView() {
+    let h = getSafeStorage('carpool_history', {}); const selectedKeys = Array.from(document.querySelectorAll('.day-select-check:checked')).map(el => el.value);
+    const view = document.getElementById('finalView'); view.innerHTML = '';
+    if(selectedKeys.length === 0) { view.innerHTML = '<p style="text-align:center; padding:20px; color:var(--pop-smoke); width:100%;">データを選択してください</p>'; return; }
+
+    selectedKeys.sort((a, b) => a.split('_')[0].localeCompare(b.split('_')[0]));
+    const events = [...new Set(selectedKeys.map(k => h[k] ? h[k].event : ''))].filter(e => e); const headerTitle = events.length === 1 ? `${events[0]} 配車表` : "配車表"; const totalMemo = localStorage.getItem('carpool_total_memo') || '';
+
+    let headerHtml = `<div style="width: 100%; display: grid; grid-template-columns: 1fr auto 1fr; align-items: start; margin-bottom: 15px; gap: 10px;"><div style="width: 100%;"><textarea id="totalMemoTextArea" class="memo-textarea" placeholder="備考欄" oninput="saveTotalMemo(this.value)">${totalMemo}</textarea><div id="totalMemoDisplay" class="memo-text-display">${totalMemo}</div></div><div style="text-align: center; padding-top: 5px;"><h2 style="margin: 0; font-size: 1.4rem; color: var(--pop-sky-dark); font-family:'Kaisei Decol',serif; border-bottom: 3px solid var(--pop-sky); padding: 0 15px 5px; white-space: nowrap; letter-spacing: 0.1em;">${headerTitle}</h2></div><div style="display: flex; flex-direction: column; gap: 5px; font-size: 0.73rem; color: var(--pop-ink); align-items: flex-end;"><span>係り → <span class="hl-kakari" style="display: inline-block; width: 3em; height: 1em; vertical-align: middle; border-radius:3px;"></span></span><span>お皿洗い → <span class="text-icon-sara" style="margin-left: 0;"></span></span><span>お誕生日 → ${cakeIconSvg}</span></div></div>`;
+
+    let grandTotalAll = 0; let daysHtml = '<div class="days-row">'; let memberAttendanceCountYamashina = {}; let memberAttendanceCountTashibu = {};
+    const tashibuNames = new Set((masterGroups["他支部"] || []).map(m => formatName(m).name));
+
+    selectedKeys.forEach(key => {
+        const data = h[key]; if(!data) return;
+        const formattedTitleDate = formatJapaneseDate(data.date); let dailyTotal = 0; const columnsStyle = data.activeCars.length >= 10 ? "repeat(4, 1fr)" : "repeat(3, 1fr)";
+        daysHtml += `<div class="day-container"><div class="result-title">${data.event} ${formattedTitleDate}</div><div class="result-grid" style="grid-template-columns: ${columnsStyle};">`;
+
+        data.activeCars.forEach(car => {
+            let carDisplayName = legacyDrivers.includes(car.name) ? car.name + "車" : car.name;
+            dailyTotal += car.members.length; grandTotalAll += car.members.length;
+            let printBadge = ""; if (carDisplayName !== "別便" && driverToGroup[carDisplayName]) printBadge = `<span class="driver-group-text" style="font-size:0.68rem; color:rgba(255,255,255,0.85); font-weight:normal; margin-left:4px; background: rgba(255,255,255,0.2); padding: 1px 4px; border-radius: 6px;">(${driverToGroup[carDisplayName]})</span>`;
+            const groupClass = getCarGroupClass(carDisplayName);
+
+            daysHtml += `<div class="result-car ${groupClass}"><div class="result-car-header"><span class="result-car-name">${carDisplayName}${printBadge}</span><span class="result-car-count" style="background:rgba(255,255,255,0.25); border-radius:10px; padding:1px 7px;">${car.members.length}名</span></div><div class="result-member-list" style="padding: 4px 6px; background-color: #fff;">`;
+
+            car.members.forEach((m, mIdx) => {
+                const f = formatName(m); const uniqueId = `mem_${key.replace(/[^a-zA-Z0-9]/g, '_')}_${carDisplayName}_${mIdx}`;
+                if (!tashibuNames.has(f.name)) { memberAttendanceCountYamashina[m] = (memberAttendanceCountYamashina[m] || 0) + 1; } else { memberAttendanceCountTashibu[m] = (memberAttendanceCountTashibu[m] || 0) + 1; }
+                let isKakari = false; let isSara = false; let isTan = false;
+                if (data.memberRoles && data.memberRoles[m]) { isKakari = data.memberRoles[m].kakari || false; isSara = data.memberRoles[m].sara || false; isTan = data.memberRoles[m].tan || false; }
+                let hlClass = isKakari ? "hl-kakari" : ""; let cakeHtml = isTan ? cakeIconSvg : ""; let saraHtml = isSara ? '<span class="text-icon-sara"></span>' : "";
+                daysHtml += `<div class="member-row"><div style="display: flex; align-items: center; line-height: 1; flex-grow: 1; justify-content: space-between; margin-right: 8px;"><div style="display: flex; align-items: center;"><span id="name_${uniqueId}" class="member-name-text ${hlClass}">${f.name}</span><span id="cake_${uniqueId}" style="display: flex; align-items: center;">${cakeHtml}</span></div><span id="sara_${uniqueId}">${saraHtml}</span></div><span class="member-checks"><label><input type="checkbox" ${isKakari ? 'checked' : ''} onchange="toggleHighlight('${key}', '${m}', '${uniqueId}', 'kakari', this.checked)">係</label><label><input type="checkbox" ${isSara ? 'checked' : ''} onchange="toggleHighlight('${key}', '${m}', '${uniqueId}', 'sara', this.checked)">皿</label><label><input type="checkbox" ${isTan ? 'checked' : ''} onchange="toggleHighlight('${key}', '${m}', '${uniqueId}', 'tan', this.checked)">誕</label></span></div>`;
+            });
+            daysHtml += `</div></div>`;
+        });
+        daysHtml += `</div><div class="result-total">合計: ${dailyTotal}名</div>`;
+        if(data.memo) daysHtml += `<div class="result-memo">${data.memo.replace(/\n/g, '<br>')}</div>`; daysHtml += `</div>`;
+    });
+    daysHtml += '</div>';
+
+    let uniqueTotalYamashina = Object.keys(memberAttendanceCountYamashina).length; let uniqueTotalTashibu = Object.keys(memberAttendanceCountTashibu).length;
+    let multiDayMembers = []; for (let m in memberAttendanceCountYamashina) { if (memberAttendanceCountYamashina[m] > 1) multiDayMembers.push(formatName(m).name); }
+    let multiDayText = "";
+    if (multiDayMembers.length > 0) { multiDayText = `<span style="border-left: 2px solid rgba(255,255,255,0.4); padding-left: 10px; margin-left: 5px;"><span style="opacity:0.85;">複数日参加（${multiDayMembers.length}名）:</span> <span style="opacity:0.75;">${multiDayMembers.join('、')}</span></span>`; }
+    let textTotal = "";
+    if (selectedKeys.length > 1) { textTotal = `全日程合計: ${grandTotalAll}名 　/　 山科支部参拝者合計(重複なし): ${uniqueTotalYamashina}名`; } else { textTotal = `合計: ${grandTotalAll}名 　/　 山科支部参拝者合計: ${uniqueTotalYamashina}名`; }
+    if (uniqueTotalTashibu > 0) { textTotal += ` 　/　 他支部: ${uniqueTotalTashibu}名`; }
+    daysHtml += `<div class="grand-total"><span style="word-break: break-word; line-height: 1.4;">${textTotal}</span>${multiDayText}</div>`;
+    view.innerHTML = headerHtml + daysHtml;
+}
+
+function loadData() {
+    playSound('save'); let h = getSafeStorage('carpool_history', {}); const key = document.getElementById('historySelect').value; const data = h[key]; if(!data) return;
+    document.getElementById('eventDate').value = data.date; document.getElementById('eventName').value = data.event;
+    activeCars = data.activeCars || []; currentUnassigned = data.currentUnassigned || []; buildDOMGrids();
+    const checkedMems = data.checkedMembers || [...activeCars.reduce((acc, c) => acc.concat(c.members), []), ...currentUnassigned];
+    const checkedDrvs = data.checkedDrivers || activeCars.map(c => c.name);
+    document.querySelectorAll('.m-check').forEach(el => el.checked = checkedMems.includes(el.value)); document.querySelectorAll('.d-check').forEach(el => el.checked = checkedDrvs.includes(el.value));
+    renderAssignment(); setTimeout(() => alert("データを読み込みました。続きから編集できます。"), 50);
+}
+
+function updateHistoryList() {
+    let h = getSafeStorage('carpool_history', {}); const sortedKeys = getSortedHistoryKeys(); const sel = document.getElementById('historySelect');
+    if(sel) { sel.innerHTML = sortedKeys.map(k => `<option value="${k}">${k.replace('_',' ')}</option>`).join(''); document.getElementById('historyArea').style.display = sortedKeys.length ? 'block' : 'none'; }
+}
+
+function openDeleteModal(selectId) { const key = document.getElementById(selectId).value; openDeleteModalDirect(key); }
+function openDeleteModalDirect(key) { playSound('click'); if(!key) return; currentDeletingKey = key; document.getElementById('deleteMsg').innerText = "「" + key.replace('_', ' ') + "」を消しますか？"; document.getElementById('deleteConfirmModal').style.display = 'flex'; }
+function closeModal(id) { playSound('click'); document.getElementById(id).style.display = 'none'; }
+
+function generateImagePreview() {
+    if (typeof html2canvas === 'undefined') { playSound('delete'); setTimeout(() => alert("エラー: 画像作成ライブラリが読み込まれていません。ページを再読み込みしてください。"), 50); return; }
+    const target = document.getElementById('finalView'); const wrap = document.getElementById('finalWrap');
+    if (!target || !target.querySelector('.days-row')) { playSound('delete'); setTimeout(() => alert("表示する配車データが選択されていないか、空です。"), 50); return; }
+
+    playSound('click'); document.getElementById('loadingModal').style.display = 'flex'; target.classList.add('export-mode'); document.querySelectorAll('.member-checks').forEach(el => el.style.display = 'none');
+
+    const memoTextArea = document.getElementById('totalMemoTextArea'); const memoTextDisplay = document.getElementById('totalMemoDisplay');
+    if (memoTextArea && memoTextDisplay) {
+        if (!memoTextArea.value.trim()) {
+            memoTextDisplay.style.display = 'none';
+        } else {
+            memoTextDisplay.innerText = memoTextArea.value;
+            memoTextDisplay.style.display = 'block';
+            memoTextDisplay.style.height = memoTextArea.offsetHeight + 'px';
+            memoTextDisplay.style.width = memoTextArea.offsetWidth + 'px';
+        }
+        memoTextArea.style.display = 'none';
+    }
+
+    const originalScrollLeft = wrap.scrollLeft; const originalScrollTop = wrap.scrollTop; wrap.scrollLeft = 0; wrap.scrollTop = 0; window.scrollTo(0, 0); const originalWrapOverflowX = wrap.style.overflowX; wrap.style.overflowX = 'visible';
+
+    setTimeout(() => {
+        html2canvas(target, { backgroundColor: "#ffffff", scale: 2, useCORS: true, allowTaint: true, logging: false, x: 0, y: 0, scrollX: 0, scrollY: 0 }).then(canvas => {
+            wrap.style.overflowX = originalWrapOverflowX; wrap.scrollLeft = originalScrollLeft; wrap.scrollTop = originalScrollTop; document.querySelectorAll('.member-checks').forEach(el => el.style.display = 'flex'); target.classList.remove('export-mode');
+            if (memoTextArea && memoTextDisplay) { memoTextArea.style.display = 'block'; memoTextDisplay.style.display = 'none'; }
+            document.getElementById('loadingModal').style.display = 'none'; playSound('magic'); document.getElementById('previewImg').src = canvas.toDataURL('image/png'); document.getElementById('imageModal').style.display = 'flex';
+        }).catch(error => {
+            console.error("html2canvas error:", error); wrap.style.overflowX = originalWrapOverflowX; wrap.scrollLeft = originalScrollLeft; wrap.scrollTop = originalScrollTop; document.querySelectorAll('.member-checks').forEach(el => el.style.display = 'flex'); target.classList.remove('export-mode');
+            if (memoTextArea && memoTextDisplay) { memoTextArea.style.display = 'block'; memoTextDisplay.style.display = 'none'; }
+            document.getElementById('loadingModal').style.display = 'none'; playSound('delete'); setTimeout(() => alert("画像の作成に失敗しました。原因: " + error.message), 50);
+        });
+    }, 100);
+}
+
+function exportData() {
+    playSound('save'); const data = { history: localStorage.getItem('carpool_history'), groups: localStorage.getItem('carpool_masterGroups'), drivers: localStorage.getItem('carpool_masterDrivers'), memo: localStorage.getItem('carpool_total_memo') };
+    const blob = new Blob([JSON.stringify(data)], { type: 'application/json' }); const url = URL.createObjectURL(blob);
+    const now = new Date(); const dateStr = `${now.getFullYear()}${(now.getMonth()+1).toString().padStart(2,'0')}${now.getDate().toString().padStart(2,'0')}`;
+    const a = document.createElement('a'); a.href = url; a.download = `haisha_backup_${dateStr}.json`; document.body.appendChild(a); a.click(); document.body.removeChild(a); URL.revokeObjectURL(url);
+}
+
+function importData(event) {
+    const file = event.target.files[0]; if (!file) return; playSound('click');
+    setTimeout(() => {
+        if (!confirm('現在のデータは上書きされます。読み込んでもよろしいですか？')) { event.target.value = ''; return; }
+        const reader = new FileReader();
+        reader.onload = function(e) {
+            try {
+                const data = JSON.parse(e.target.result);
+                if (data.history) localStorage.setItem('carpool_history', data.history); if (data.groups) localStorage.setItem('carpool_masterGroups', data.groups); if (data.drivers) localStorage.setItem('carpool_masterDrivers', data.drivers); if (data.memo) localStorage.setItem('carpool_total_memo', data.memo);
+                playSound('save'); setTimeout(() => { alert('データの復元が完了しました！アプリを再読み込みします。'); location.reload(); }, 100);
+            } catch (err) { playSound('delete'); setTimeout(() => alert('ファイルの読み込みに失敗しました。正しいバックアップファイルを選んでください。'), 50); }
+            event.target.value = '';
+        }; reader.readAsText(file);
+    }, 50);
+}
+
+window.addEventListener('DOMContentLoaded', () => {
+    buildDynamicData();
+    const realDeleteBtn = document.getElementById('realDeleteBtn');
+    if (realDeleteBtn) {
+        realDeleteBtn.onclick = function() {
+            playSound('trash'); if(!currentDeletingKey) return; let h = getSafeStorage('carpool_history', {}); delete h[currentDeletingKey]; localStorage.setItem('carpool_history', JSON.stringify(h)); currentDeletingKey = ""; closeModal('deleteConfirmModal'); updateHistoryList();
+            if(document.getElementById('step5').classList.contains('active')) renderMultiDayList();
+        };
+    }
+    const realMasterDeleteBtn = document.getElementById('realMasterDeleteBtn');
+    if (realMasterDeleteBtn) {
+        realMasterDeleteBtn.onclick = function() {
+            playSound('trash'); if(!pendingMasterDelete) return;
+            if (pendingMasterDelete.type === 'member') { const g = pendingMasterDelete.group; masterGroups[g] = masterGroups[g].filter(m => m !== pendingMasterDelete.name); }
+            else if (pendingMasterDelete.type === 'driver') { masterDrivers = masterDrivers.filter(dObj => dObj && dObj.name !== pendingMasterDelete.name); }
+            saveMasterData(); renderMasterSettings(); closeModal('masterDeleteModal'); pendingMasterDelete = null;
+        };
+    }
+    updateHistoryList();
+});
+</script>
+</body>
+</html>
